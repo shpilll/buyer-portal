@@ -25,7 +25,7 @@ function OrderOverview({ stage, matchedCount }: { stage: Stage; matchedCount: nu
         </div>
       </div>
 
-      <ol className="steps" aria-label="Этапы обработки заявки">
+      <ol className="steps" role="list" aria-label="Этапы обработки заявки">
         {stages.map(({ id, label }, index) => (
           <li
             key={id}
@@ -75,8 +75,8 @@ export default function App() {
       <main className="order-layout">
         {isMock && <p className="demo-notice">Демонстрационный сценарий · Моковые данные</p>}
         <OrderOverview stage={stage} matchedCount={scenario.matchedCount} />
-        <ProductList positions={scenario.positions} />
         <OrderSidebar stage={stage} scenario={scenario} />
+        <ProductList positions={scenario.positions} />
       </main>
     </div>
   )

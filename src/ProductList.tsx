@@ -1,8 +1,14 @@
 import { formatKopecks, getLineTotal } from './order'
 import type { Position } from './order'
 
-function priceText(amount: number | null) {
-  return amount === null ? <span className="missing" aria-label="Цена пока неизвестна">—</span> : formatKopecks(amount)
+function priceText(amount: number | null, unavailableLabel: string) {
+  if (amount !== null) return formatKopecks(amount)
+  return (
+    <>
+      <span className="missing" aria-hidden="true">—</span>
+      <span className="sr-only">{unavailableLabel}</span>
+    </>
+  )
 }
 
 export default function ProductList({ positions }: { positions: Position[] }) {
@@ -38,7 +44,12 @@ export default function ProductList({ positions }: { positions: Position[] }) {
                       <span className="sr-only">Предложение поставщика </span>
                       {offer.name}{offer.mock && <span className="mock-tag">Мок</span>}
                     </span>
-                  ) : <span className="supplier-name missing" aria-label="Предложение поставщика ещё не подобрано">—</span>}
+                  ) : (
+                    <>
+                      <span className="supplier-name missing" aria-hidden="true">—</span>
+                      <span className="sr-only">Предложение поставщика ещё не подобрано</span>
+                    </>
+                  )}
                 </th>
                 <td role="cell" className="product-quantity">
                   <span className="mobile-label" aria-hidden="true">Кол-во</span>
@@ -46,11 +57,11 @@ export default function ProductList({ positions }: { positions: Position[] }) {
                 </td>
                 <td role="cell" className="product-price">
                   <span className="mobile-label" aria-hidden="true">Цена, ₽</span>
-                  {priceText(offer?.unitPriceKopecks ?? null)}
+                  {priceText(offer?.unitPriceKopecks ?? null, 'Цена пока неизвестна')}
                 </td>
                 <td role="cell" className="product-amount">
                   <span className="mobile-label" aria-hidden="true">Сумма, ₽</span>
-                  {priceText(getLineTotal(position))}
+                  {priceText(getLineTotal(position), 'Сумма пока неизвестна')}
                 </td>
                 <td role="cell" className="product-shipping">
                   {offer ? (
