@@ -48,7 +48,7 @@ export default function ProductFilterPanel({ open, filters, onChange, onClose }:
                   </label>
                 ))}
               </div>
-              {error && <p className="filter-error" id={errorId}>{error}</p>}
+              {error && <p className="filter-error" role="status" id={errorId}>{error} Диапазон не применён.</p>}
             </fieldset>
           )
         })}

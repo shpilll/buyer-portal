@@ -368,7 +368,7 @@ progress::-moz-progress-bar { background: var(--accent); }
 .filter-fields input[aria-invalid='true'] { border-color: var(--ink); }
 .filter-select { display: grid; align-content: start; min-width: 0; }
 .filter-select select { padding: 6px; }
-.filter-error { margin-top: 4px; font-size: 12px; }
+.filter-error { margin-top: 8px; font-size: 14px; font-weight: 550; }
 .filter-reset { margin-top: 12px; }
 
 .product-count {
@@ -551,6 +551,11 @@ progress::-moz-progress-bar { background: var(--accent); }
 .payer-note { margin-top: 12px; }
 
 @media (min-width: 921px) and (max-width: 1199px) {
+  .names-column { width: 44%; }
+  .quantity-column { width: 12%; }
+  .price-column { width: 12%; }
+  .amount-column { width: 13%; }
+  .payer-details div { grid-template-columns: 58px minmax(0, 1fr); }
   .order-heading { align-items: flex-start; flex-direction: column; gap: 12px; }
   .buyer { border: 0; padding: 0; }
   .progress-caption p { border: 0; padding: 0; }
@@ -656,8 +661,8 @@ progress::-moz-progress-bar { background: var(--accent); }
     cursor: pointer;
   }
 
-  .mobile-sort-direction:not(:disabled):hover { color: var(--accent); border-color: var(--accent); }
-  .mobile-sort-direction:disabled { color: var(--muted); cursor: default; }
+  .mobile-product-sort select:last-child { grid-column: 1 / -1; }
+  .mobile-sort-direction:hover { color: var(--accent); border-color: var(--accent); }
   .product-count { margin-bottom: 10px; font-size: 14px; }
 
   .mobile-product-list { padding: 0; list-style: none; }
@@ -723,6 +728,8 @@ progress::-moz-progress-bar { background: var(--accent); }
 }
 
 @media (max-width: 360px) {
+  .mobile-sort-direction { min-width: 44px; }
+  .mobile-sort-direction span { display: none; }
   .product-search > svg { left: 10px; }
   .product-search input { padding-inline-start: 34px; }
   .progress-caption h2 { font-size: 21px; }

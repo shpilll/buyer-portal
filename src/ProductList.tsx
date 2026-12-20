@@ -97,10 +97,9 @@ export default function ProductList({ positions, filters, onFiltersChange }: {
   const searchInput = useRef<HTMLInputElement>(null)
   const filterButton = useRef<HTMLButtonElement>(null)
   const visiblePositions = sortPositions(filterPositions(positions, filters), sort)
-  const activeRangeCount = rangeFields.filter(({ key }) => {
-    const { min, max } = readRange(filters[key], key !== 'quantity')
-    return min !== null || max !== null
-  }).length
+  const ranges = rangeFields.map(({ key }) => readRange(filters[key], key !== 'quantity'))
+  const activeRangeCount = ranges.filter(({ min, max }) => min !== null || max !== null).length
+  const invalidFields = rangeFields.filter((_, index) => ranges[index].error).map(({ label }) => label)
   const activeFilterCount = activeRangeCount + Number(filters.shipping !== '') + Number(filters.status !== '')
   const isDescending = sort?.direction === 'descending'
   const DirectionIcon = isDescending ? ArrowDown : ArrowUp
@@ -115,7 +114,7 @@ export default function ProductList({ positions, filters, onFiltersChange }: {
             ref={searchInput}
             type="search"
             aria-label="Поиск по товарам"
-            placeholder="Поиск товаров"
+            placeholder="Поиск"
             value={filters.query}
             onChange={(event) => onFiltersChange({ ...filters, query: event.currentTarget.value })}
           />
@@ -134,12 +133,18 @@ export default function ProductList({ positions, filters, onFiltersChange }: {
           className="filter-toggle"
           aria-expanded={filtersOpen}
           aria-controls="product-filters"
+          aria-describedby={!filtersOpen && invalidFields.length ? 'filter-warning' : undefined}
           onClick={() => setFiltersOpen(!filtersOpen)}
         >
           <SlidersHorizontal size={17} aria-hidden="true" />
           Фильтры{activeFilterCount > 0 && ` (${activeFilterCount})`}
         </button>
       </div>
+      {!filtersOpen && invalidFields.length > 0 && (
+        <p id="filter-warning" role="status" className="filter-error">
+          Проверьте фильтры. Ошибка в диапазоне ({invalidFields.join(' / ')}). Эти условия не применены.
+        </p>
+      )}
       <ProductFilterPanel
         open={filtersOpen}
         filters={filters}
@@ -159,10 +164,9 @@ export default function ProductList({ positions, filters, onFiltersChange }: {
             <option value="">Как в заявке</option>
             {columns.map(({ key, mobileLabel }) => <option key={key} value={key}>{mobileLabel}</option>)}
           </select>
-          <button
+          {sort && <button
             type="button"
             className="mobile-sort-direction"
-            disabled={sort === null}
             aria-label={isDescending ? 'Сортировка по убыванию. Нажмите для сортировки по возрастанию' : 'Сортировка по возрастанию. Нажмите для сортировки по убыванию'}
             onClick={() => setSort((current) => current && {
               column: current.column,
@@ -170,8 +174,8 @@ export default function ProductList({ positions, filters, onFiltersChange }: {
             })}
           >
             <DirectionIcon size={16} aria-hidden="true" />
-            {isDescending ? 'Убывание' : 'Возрастание'}
-          </button>
+            <span>{isDescending ? 'Убывание' : 'Возрастание'}</span>
+          </button>}
         </div>
       )}
       <p className="product-count" role="status">Найдено: {visiblePositions.length} из {positions.length}</p>
