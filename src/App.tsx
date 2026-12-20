@@ -5,7 +5,7 @@ import ProductList from './ProductList'
 import { getScenario, initialStage, order, stages } from './order'
 import type { Stage } from './order'
 
-const demoDelayMs = 500
+const demoDelayMs = 150
 const loadingMessage = 'Обновляем заявку…'
 
 function OrderOverview({ stage, requestedStage, onStageSelect, matchedCount, pendingPositionId }: {
@@ -107,7 +107,6 @@ export default function App() {
   }
 
   const scenario = getScenario(stage)
-  const isMock = stages.some(({ id, mock }) => id === stage && mock)
   const pendingPositionId = scenario.positions.find(({ offer }) => offer === null)?.id
 
   return (
@@ -120,7 +119,6 @@ export default function App() {
         {requestedStage !== null ? loadingMessage : ''}
       </p>
       <main className="order-layout" aria-busy={requestedStage !== null}>
-        {isMock && <p className="demo-notice">Демонстрационный сценарий · Моковые данные</p>}
         <OrderOverview
           stage={stage}
           requestedStage={requestedStage}

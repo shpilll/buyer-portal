@@ -78,21 +78,10 @@ body { line-height: 1.4; }
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(250px, 26.4%);
   grid-template-areas:
-    'demo demo'
     'overview sidebar'
     'products sidebar';
   column-gap: clamp(20px, 2.2vw, 34px);
   padding-block: clamp(30px, 3.35vw, 52px) 50px;
-}
-
-.demo-notice {
-  grid-area: demo;
-  justify-self: start;
-  margin-bottom: 16px;
-  padding: 5px 10px;
-  background: var(--pending);
-  font-size: 14px;
-  font-weight: 650;
 }
 
 .overview { grid-area: overview; }
@@ -454,7 +443,7 @@ progress::-moz-progress-bar { background: var(--accent); }
   .site-header { min-height: 64px; }
   .order-layout {
     grid-template-columns: minmax(0, 1fr);
-    grid-template-areas: 'demo' 'overview' 'summary' 'products' 'payer';
+    grid-template-areas: 'overview' 'summary' 'products' 'payer';
     padding-bottom: 30px;
   }
   .sidebar, .sidebar-content { display: contents; }

@@ -3,9 +3,9 @@ import order from '../materials/order.json' with { type: 'json' }
 export { order }
 
 export const stages = [
-  { id: 'received', label: 'Заявка получена', mock: true },
-  { id: 'matching', label: 'Подбор товаров', mock: false },
-  { id: 'ready', label: 'Предложение готово', mock: true },
+  { id: 'received', label: 'Заявка получена' },
+  { id: 'matching', label: 'Подбор товаров' },
+  { id: 'ready', label: 'Предложение готово' },
 ] as const
 
 export type Stage = (typeof stages)[number]['id']
