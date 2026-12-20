@@ -1,4 +1,5 @@
-import { Download, FileText } from 'lucide-react'
+import { CreditCard, Download, FileText } from 'lucide-react'
+import { useRef } from 'react'
 import CopyValue from './CopyValue'
 import originalInvoiceUrl from '../materials/invoice-demo.pdf?url'
 import readyInvoiceUrl from '../materials/invoice-demo-ready.pdf?url'
@@ -19,6 +20,7 @@ const invoiceUrls = {
 export default function OrderSidebar({ stage, scenario }: { stage: Stage; scenario: ReturnType<typeof getScenario> }) {
   const { matchedCount, totalKopecks, paymentStatus, invoice } = scenario
   const { payer } = order
+  const paymentDialog = useRef<HTMLDialogElement>(null)
   return (
     <aside className="sidebar" aria-label="Стоимость, счёт и реквизиты">
       <div className="sidebar-content">
@@ -37,6 +39,23 @@ export default function OrderSidebar({ stage, scenario }: { stage: Stage; scenar
               <dt>Статус оплаты</dt>
               <dd className="payment-state">{paymentStatus === 'unpaid' ? 'Не оплачено' : 'Оплачено'}</dd>
             </dl>
+            {stage === 'ready' && paymentStatus === 'unpaid' && totalKopecks !== null && (
+              <>
+                <button type="button" className="demo-pay" aria-haspopup="dialog"
+                  onClick={() => paymentDialog.current?.showModal()}>
+                  Оплатить <CreditCard size={21} aria-hidden="true" />
+                </button>
+                <dialog ref={paymentDialog} className="payment-dialog" aria-labelledby="payment-title" aria-describedby="payment-description">
+                  <h2 id="payment-title">Демонстрация оплаты</h2>
+                  <p>Заявка №{order.number} · {matchedCount} позиций</p>
+                  <strong>{formatKopecks(totalKopecks)}&nbsp;₽</strong>
+                  <p id="payment-description">Это учебная заявка. Деньги не списываются, статус оплаты остаётся прежним.</p>
+                  <form method="dialog">
+                    <button className="demo-pay">Вернуться к заявке</button>
+                  </form>
+                </dialog>
+              </>
+            )}
             {invoice ? (
               <>
                 <a className="invoice-download" href={invoiceUrls[invoice.filename]} download={invoice.filename} aria-describedby="invoice-note">
