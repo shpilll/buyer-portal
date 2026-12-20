@@ -70,13 +70,13 @@ function MobileProductList({ positions }: { positions: readonly Position[] }) {
                 <dt>Цена за ед.</dt>
                 <dd>{priceText(offer?.unitPriceKopecks ?? null, 'Цена пока неизвестна', true)}</dd>
               </div>
-              <div className="mobile-line-total">
-                <dt>Сумма</dt>
-                <dd>{priceText(getLineTotal(position), 'Сумма пока неизвестна', true)}</dd>
-              </div>
               <div className="mobile-shipping">
                 <dt>Срок отгрузки</dt>
                 <dd>{shippingText(offer)}</dd>
+              </div>
+              <div className="mobile-line-total">
+                <dt>Сумма</dt>
+                <dd>{priceText(getLineTotal(position), 'Сумма пока неизвестна', true)}</dd>
               </div>
             </dl>
           </li>
