@@ -1,12 +1,17 @@
-import { ArrowDown, Check, ChevronDown } from 'lucide-react'
-import { useState } from 'react'
+import { ArrowDown, Check, LoaderCircle } from 'lucide-react'
+import { useEffect, useState } from 'react'
 import OrderSidebar from './OrderSidebar'
 import ProductList from './ProductList'
 import { getScenario, initialStage, order, stages } from './order'
 import type { Stage } from './order'
 
-function OrderOverview({ stage, matchedCount, pendingPositionId }: {
+const demoDelayMs = 500
+const loadingMessage = 'Обновляем заявку…'
+
+function OrderOverview({ stage, requestedStage, onStageSelect, matchedCount, pendingPositionId }: {
   stage: Stage
+  requestedStage: Stage | null
+  onStageSelect: (stage: Stage) => void
   matchedCount: number
   pendingPositionId?: number
 }) {
@@ -23,25 +28,42 @@ function OrderOverview({ stage, matchedCount, pendingPositionId }: {
         </div>
       </div>
 
-      <ol className="steps" role="list" aria-label="Этапы обработки заявки">
-        {stages.map(({ id, label }, index) => {
-          const isComplete = index < currentIndex
-          const isCurrent = id === stage
-          return (
-            <li
-              key={id}
-              className={isComplete ? 'step complete' : isCurrent ? 'step current' : 'step'}
-              aria-current={isCurrent ? 'step' : undefined}
-            >
-              <span className="step-marker" aria-hidden="true">
-                {isComplete && <Check strokeWidth={2.5} />}
-              </span>
-              <span>{label}</span>
-              {!isCurrent && <span className="sr-only">{isComplete ? 'Этап завершён' : 'Предстоящий этап'}</span>}
-            </li>
-          )
-        })}
-      </ol>
+      <div className="stage-switcher">
+        <div className="stage-messages">
+          <p id="stage-hint" className={requestedStage === null ? undefined : 'stage-message-hidden'}>
+            <strong>Демо-режим.</strong> Выберите этап, чтобы посмотреть сценарий.
+          </p>
+          <p aria-hidden="true" className={requestedStage === null ? 'stage-message-hidden' : 'stage-loading'}>
+            {loadingMessage}
+          </p>
+        </div>
+        <ol className="steps" role="list" aria-label="Этапы обработки заявки" aria-describedby="stage-hint">
+          {stages.map(({ id, label }, index) => {
+            const isComplete = index < currentIndex
+            const isCurrent = id === stage
+            return (
+              <li key={id} className={isComplete ? 'step complete' : isCurrent ? 'step current' : 'step'}>
+                <button
+                  type="button"
+                  className="step-button"
+                  aria-current={isCurrent ? 'step' : undefined}
+                  aria-disabled={isCurrent || requestedStage !== null ? true : undefined}
+                  onClick={() => onStageSelect(id)}
+                >
+                  <span className="step-indicator" aria-hidden="true">
+                    <span className="step-marker">{isComplete && <Check strokeWidth={2.5} />}</span>
+                    {id === requestedStage && (
+                      <span className="step-spinner"><LoaderCircle /></span>
+                    )}
+                  </span>
+                  <span className="step-label">{label}</span>
+                  {!isCurrent && <span className="sr-only">{isComplete ? 'Этап завершён' : 'Предстоящий этап'}</span>}
+                </button>
+              </li>
+            )
+          })}
+        </ol>
+      </div>
 
       <div className="selection-progress" aria-live="polite">
         <div className="progress-caption">
@@ -63,7 +85,27 @@ function OrderOverview({ stage, matchedCount, pendingPositionId }: {
 }
 
 export default function App() {
-  const [stage, setStage] = useState<Stage>(initialStage)
+  const [{ stage, requestedStage }, setSelection] = useState<{ stage: Stage; requestedStage: Stage | null }>({
+    stage: initialStage,
+    requestedStage: null,
+  })
+
+  useEffect(() => {
+    if (requestedStage === null) return
+
+    const timer = window.setTimeout(() => {
+      setSelection({ stage: requestedStage, requestedStage: null })
+    }, demoDelayMs)
+
+    return () => window.clearTimeout(timer)
+  }, [requestedStage])
+
+  function selectStage(nextStage: Stage) {
+    setSelection((current) => current.requestedStage !== null || current.stage === nextStage
+      ? current
+      : { ...current, requestedStage: nextStage })
+  }
+
   const scenario = getScenario(stage)
   const isMock = stages.some(({ id, mock }) => id === stage && mock)
   const pendingPositionId = scenario.positions.find(({ offer }) => offer === null)?.id
@@ -72,23 +114,20 @@ export default function App() {
     <div className="page">
       <header className="site-header">
         <p className="wordmark">Кабинет покупателя<span aria-hidden="true">.</span></p>
-        <label className="scenario-control">
-          <span className="scenario-label">Демо-сценарий</span>
-          <span className="scenario-field">
-            <select value={stage} onChange={(event) => {
-              const selected = stages.find(({ id }) => id === event.currentTarget.value)
-              if (selected) setStage(selected.id)
-            }}>
-              {stages.map(({ id, label }) => <option key={id} value={id}>{label}</option>)}
-            </select>
-            <ChevronDown size={18} aria-hidden="true" />
-          </span>
-        </label>
       </header>
 
-      <main className="order-layout">
+      <p className="sr-only" role="status" aria-live="polite">
+        {requestedStage !== null ? loadingMessage : ''}
+      </p>
+      <main className="order-layout" aria-busy={requestedStage !== null}>
         {isMock && <p className="demo-notice">Демонстрационный сценарий · Моковые данные</p>}
-        <OrderOverview stage={stage} matchedCount={scenario.matchedCount} pendingPositionId={pendingPositionId} />
+        <OrderOverview
+          stage={stage}
+          requestedStage={requestedStage}
+          onStageSelect={selectStage}
+          matchedCount={scenario.matchedCount}
+          pendingPositionId={pendingPositionId}
+        />
         <OrderSidebar stage={stage} scenario={scenario} />
         <ProductList positions={scenario.positions} />
       </main>
