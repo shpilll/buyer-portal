@@ -62,7 +62,7 @@ function inRange(value: number | null, range: Range, money: boolean) {
   return value !== null && (min === null || value >= min) && (max === null || value <= max)
 }
 
-function normalizeName(text: string) {
+export function normalizeName(text: string) {
   return text.trim().toLocaleLowerCase('ru').replace(/\s+/gu, ' ')
 }
 

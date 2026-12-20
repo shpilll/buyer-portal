@@ -18,6 +18,68 @@
 body, h1, h2, p, ol, dl, dd { margin: 0; }
 body { line-height: 1.4; }
 
+@media (prefers-reduced-motion: no-preference) {
+  html { scroll-behavior: smooth; }
+}
+
+.copy-value { position: relative; white-space: nowrap; }
+.copy-value button {
+  display: inline-grid;
+  place-items: center;
+  vertical-align: middle;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: none;
+  color: var(--muted);
+  background: transparent;
+  cursor: pointer;
+}
+.copy-value button:hover { color: var(--accent); }
+.copy-value [role=status]:not(:empty) {
+  position: absolute;
+  z-index: 2;
+  right: 0;
+  bottom: 100%;
+  padding: 5px 9px;
+  background: var(--ink);
+  color: var(--surface);
+  font: 550 14px/1.4 'Onest Variable', sans-serif;
+  letter-spacing: normal;
+}
+
+.quick-status, .active-filters { display: flex; flex-wrap: wrap; gap: 6px; }
+.quick-status { margin-bottom: 12px; gap: clamp(8px, 2vw, 24px); }
+.active-filters { margin-top: 10px; }
+.quick-status button, .active-filters button {
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+  padding: 0;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  min-height: 40px;
+}
+.quick-status button { border-bottom: 2px solid transparent; }
+.quick-status button[aria-pressed=true] { border-color: var(--accent); color: var(--accent); }
+.active-filters button {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  border: 1px solid var(--line);
+  padding: 4px 9px;
+  overflow-wrap: anywhere;
+  max-width: 100%;
+}
+.active-filters svg { flex: none; }
+.product-table mark, .mobile-product mark { background: var(--pending); color: var(--ink); }
+@media (hover: hover) {
+  .product-table tbody tr:hover { background: color-mix(in srgb, var(--accent) 5%, var(--surface)); }
+  .quick-status button:hover, .active-filters button:hover { color: var(--accent); }
+}
+
 :focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 4px;
@@ -563,6 +625,10 @@ progress::-moz-progress-bar { background: var(--accent); }
 }
 
 @media (max-width: 920px) {
+  .quick-status { justify-content: space-between; max-width: 370px; }
+  .quick-status button, .active-filters button { min-height: 44px; }
+  .copy-value button { width: 40px; height: 40px; }
+  .payer-details div { grid-template-columns: minmax(52px, 1fr) minmax(164px, 1.6fr); }
   .site-header { min-height: 64px; }
   .order-layout {
     --section-gap: 24px;
@@ -728,6 +794,7 @@ progress::-moz-progress-bar { background: var(--accent); }
 }
 
 @media (max-width: 360px) {
+  .order-heading h1 { font-size: 29px; }
   .mobile-sort-direction { min-width: 44px; }
   .mobile-sort-direction span { display: none; }
   .product-search > svg { left: 10px; }

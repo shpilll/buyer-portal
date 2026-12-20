@@ -1,4 +1,5 @@
 import { Download, FileText } from 'lucide-react'
+import CopyValue from './CopyValue'
 import originalInvoiceUrl from '../materials/invoice-demo.pdf?url'
 import readyInvoiceUrl from '../materials/invoice-demo-ready.pdf?url'
 import { formatKopecks, order, readyInvoice } from './order'
@@ -58,8 +59,8 @@ export default function OrderSidebar({ stage, scenario }: { stage: Stage; scenar
         <section className="payer" aria-labelledby="payer-title">
           <h2 id="payer-title">Реквизиты плательщика</h2>
           <dl className="payer-details">
-            <div><dt>ИНН</dt><dd>{payer.inn}</dd></div>
-            <div><dt>КПП</dt><dd>{payer.kpp}</dd></div>
+            <div><dt>ИНН</dt><dd><CopyValue value={payer.inn} label="ИНН" /></dd></div>
+            <div><dt>КПП</dt><dd><CopyValue value={payer.kpp} label="КПП" /></dd></div>
             <div><dt>Адрес</dt><dd>{payer.address}</dd></div>
             <div><dt>Почта</dt><dd>{payer.email}</dd></div>
           </dl>

@@ -2,6 +2,7 @@ import { ArrowDown, Check, LoaderCircle } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { flushSync } from 'react-dom'
 import OrderSidebar from './OrderSidebar'
+import CopyValue from './CopyValue'
 import ProductList from './ProductList'
 import { getScenario, initialStage, order, stages } from './order'
 import type { Stage } from './order'
@@ -24,7 +25,7 @@ function OrderOverview({ stage, requestedStage, onStageSelect, matchedCount, pen
   return (
     <section className="overview" aria-labelledby="order-title">
       <div className="order-heading">
-        <h1 id="order-title">Заявка №{order.number}</h1>
+        <h1 id="order-title">Заявка №<CopyValue value={order.number} label="номер заявки" /></h1>
         <div className="buyer">
           <p className="buyer-name">{order.payer.name}</p>
           <p className="buyer-caption">Обработка заявки</p>

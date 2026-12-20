@@ -3,7 +3,7 @@ import { useRef, useState, useSyncExternalStore } from 'react'
 import { formatKopecks, getLineTotal } from './order'
 import type { Position } from './order'
 import ProductFilterPanel from './ProductFilterPanel'
-import { defaultFilters, filterPositions, nextSort, rangeFields, readRange, sortPositions } from './productFilters'
+import { defaultFilters, filterPositions, nextSort, normalizeName, rangeFields, readRange, sortPositions } from './productFilters'
 import type { ProductFilters, ProductSort, SortColumn } from './productFilters'
 
 const columns: { key: SortColumn; label: string; mobileLabel: string }[] = [
@@ -39,16 +39,32 @@ function priceText(amount: number | null, unavailableLabel: string, withCurrency
   )
 }
 
-function supplierText(offer: Position['offer']) {
+function highlightedName(name: string, query: string) {
+  const display = keepUnitsWithNumber(name)
+  const term = normalizeName(query)
+  if (!term) return display
+  const normalized = normalizeName(name)
+  const parts = []
+  let start = 0
+  let index = normalized.indexOf(term)
+  while (index !== -1) {
+    parts.push(display.slice(start, index), <mark key={index}>{display.slice(index, index + term.length)}</mark>)
+    start = index + term.length
+    index = normalized.indexOf(term, start)
+  }
+  return [...parts, display.slice(start)]
+}
+
+function supplierText(offer: Position['offer'], query: string) {
   if (offer === null) return <span className="pending-tag">Ожидает подбора</span>
-  return <>{keepUnitsWithNumber(offer.name)}{offer.mock && <span className="mock-tag">Мок</span>}</>
+  return <>{highlightedName(offer.name, query)}{offer.mock && <span className="mock-tag">Мок</span>}</>
 }
 
 function shippingText(offer: Position['offer']) {
   return offer?.shippingEta ?? <span className="missing">Срок неизвестен</span>
 }
 
-function MobileProductList({ positions }: { positions: readonly Position[] }) {
+function MobileProductList({ positions, query }: { positions: readonly Position[]; query: string }) {
   return (
     <ol className="mobile-product-list" role="list" aria-labelledby="products-title">
       {positions.map((position) => {
@@ -56,10 +72,10 @@ function MobileProductList({ positions }: { positions: readonly Position[] }) {
         return (
           <li key={id} id={`position-${id}`} className="mobile-product" tabIndex={offer === null ? -1 : undefined}>
             <p className="mobile-product-label">Ваша позиция</p>
-            <h3>{keepUnitsWithNumber(clientName)}</h3>
+            <h3>{highlightedName(clientName, query)}</h3>
             <div className="mobile-offer">
               <p className="mobile-product-label">Предложение поставщика</p>
-              <p>{supplierText(offer)}</p>
+              <p>{supplierText(offer, query)}</p>
             </div>
             <dl className="mobile-product-facts">
               <div>
@@ -103,10 +119,37 @@ export default function ProductList({ positions, filters, onFiltersChange }: {
   const activeFilterCount = activeRangeCount + Number(filters.shipping !== '') + Number(filters.status !== '')
   const isDescending = sort?.direction === 'descending'
   const DirectionIcon = isDescending ? ArrowDown : ArrowUp
+  const candidates = filterPositions(positions, { ...filters, status: '' })
+  const matched = candidates.filter(({ offer }) => offer !== null).length
+  const statuses = [
+    { value: '', label: 'Все', count: candidates.length },
+    { value: 'matched', label: 'Подобраны', count: matched },
+    { value: 'pending', label: 'Ожидают', count: candidates.length - matched },
+  ] as const
+  const activeFilters = rangeFields.flatMap(({ key, label }) => {
+    const { min, max } = filters[key]
+    if (!min && !max) return []
+    const bounds = [min && `от ${min}`, max && `до ${max}`].filter(Boolean).join(' ')
+    return [{ label: `${label} ${bounds}`, clear: () => onFiltersChange({ ...filters, [key]: defaultFilters[key] }) }]
+  })
+  if (filters.shipping) {
+    activeFilters.push({
+      label: filters.shipping === 'unknown' ? 'Срок неизвестен' : filters.shipping,
+      clear: () => onFiltersChange({ ...filters, shipping: '' }),
+    })
+  }
 
   return (
     <section className="products" aria-labelledby="products-title">
       <h2 id="products-title">Товарные позиции</h2>
+      <div className="quick-status" role="group" aria-label="Статус подбора">
+        {statuses.map(({ value, label, count }) => (
+          <button key={value} type="button" aria-pressed={filters.status === value}
+            onClick={() => onFiltersChange({ ...filters, status: value })}>
+            {label} {count}
+          </button>
+        ))}
+      </div>
       <div className="product-tools">
         <div className="product-search">
           <Search size={17} aria-hidden="true" />
@@ -154,6 +197,18 @@ export default function ProductList({ positions, filters, onFiltersChange }: {
           filterButton.current?.focus()
         }}
       />
+      {activeFilters.length > 0 && (
+        <div className="active-filters">
+          {activeFilters.map(({ label, clear }) => (
+            <button type="button" key={label} aria-label={`Убрать фильтр ${label}`} onClick={() => {
+              clear()
+              filterButton.current?.focus({ preventScroll: true })
+            }}>
+              {label}<X size={15} aria-hidden="true" />
+            </button>
+          ))}
+        </div>
+      )}
       {isMobile && (
         <div className="mobile-product-sort">
           <label htmlFor="mobile-sort">Сортировка</label>
@@ -180,11 +235,11 @@ export default function ProductList({ positions, filters, onFiltersChange }: {
       )}
       <p className="product-count" role="status">Найдено: {visiblePositions.length} из {positions.length}</p>
       {isMobile ? (
-        <MobileProductList positions={visiblePositions} />
+        <MobileProductList positions={visiblePositions} query={filters.query} />
       ) : (
         <>
           <p className="sr-only" id="sort-help">Нажатия меняют порядок: по возрастанию, по убыванию, исходный порядок.</p>
-          <ProductTable positions={visiblePositions} sort={sort} onSort={(column) => setSort((current) => nextSort(current, column))} />
+          <ProductTable positions={visiblePositions} query={filters.query} sort={sort} onSort={(column) => setSort((current) => nextSort(current, column))} />
         </>
       )}
       {visiblePositions.length === 0 && (
@@ -200,7 +255,8 @@ export default function ProductList({ positions, filters, onFiltersChange }: {
   )
 }
 
-function ProductTable({ positions, sort, onSort }: {
+function ProductTable({ positions, query, sort, onSort }: {
+  query: string
   positions: readonly Position[]
   sort: ProductSort
   onSort: (column: SortColumn) => void
@@ -248,10 +304,10 @@ function ProductTable({ positions, sort, onSort }: {
                 role="rowheader"
                 className="product-names"
               >
-                <span className="client-name">{keepUnitsWithNumber(clientName)}</span>
+                <span className="client-name">{highlightedName(clientName, query)}</span>
                 <span className="supplier-name">
                   <span className="sr-only">Предложение поставщика: </span>
-                  {supplierText(offer)}
+                  {supplierText(offer, query)}
                 </span>
               </th>
               <td role="cell" className="product-quantity">
