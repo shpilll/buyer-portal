@@ -1,5 +1,6 @@
 import { ChevronDown } from 'lucide-react'
 import { useState } from 'react'
+import ProductList from './ProductList'
 import { getScenario, initialStage, order, stages } from './order'
 import type { Stage } from './order'
 
@@ -73,6 +74,7 @@ export default function App() {
       <main className="order-layout">
         {isMock && <p className="demo-notice">Демонстрационный сценарий · Моковые данные</p>}
         <OrderOverview stage={stage} matchedCount={scenario.matchedCount} />
+        <ProductList positions={scenario.positions} />
       </main>
     </div>
   )
