@@ -11,6 +11,19 @@ export const stages = [
 export type Stage = (typeof stages)[number]['id']
 export const initialStage: Stage = 'matching'
 
+export const readyInvoice = {
+  number: `DEMO-${order.number}-READY`,
+  filename: 'invoice-demo-ready.pdf',
+  isTraining: true,
+  note: 'Демонстрационный счёт. Не для реальных платежей.',
+}
+
+const invoices = {
+  received: null,
+  matching: order.invoice,
+  ready: readyInvoice,
+}
+
 type Offer = {
   name: string
   unitPriceKopecks: number
@@ -70,7 +83,7 @@ export function getScenario(stage: Stage) {
     matchedCount,
     totalKopecks: matchedCount === 0 ? null : totalKopecks,
     paymentStatus: order.paymentStatus,
-    invoice: stage === initialStage ? order.invoice : null,
+    invoice: invoices[stage],
   }
 }
 

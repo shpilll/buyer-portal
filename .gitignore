@@ -30,3 +30,4 @@ dist-ssr
 /materials/*
 !/materials/order.json
 !/materials/invoice-demo.pdf
+!/materials/invoice-demo-ready.pdf

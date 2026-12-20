@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
 import { formatKopecks, getLineTotal, getScenario, initialStage, order, stages } from '../src/order.ts'
 
@@ -42,11 +43,23 @@ test('the ready scenario adds a single marked mock offer without changing source
   assert.deepEqual(getScenario(initialStage), original)
 })
 
-test('payment status is independent of stage and the invoice belongs only to the initial scenario', () => {
+test('payment status is independent of stage', () => {
   for (const { id } of stages) {
-    const scenario = getScenario(id)
-    assert.equal(scenario.paymentStatus, 'unpaid')
-    assert.equal(scenario.invoice, id === initialStage ? order.invoice : null)
+    assert.equal(getScenario(id).paymentStatus, 'unpaid')
+  }
+})
+
+test('each priced scenario uses its own static training invoice', () => {
+  assert.equal(getScenario('received').invoice, null)
+  assert.equal(getScenario('matching').invoice, order.invoice)
+  const readyInvoice = getScenario('ready').invoice
+  assert.equal(readyInvoice.filename, 'invoice-demo-ready.pdf')
+  assert.notEqual(readyInvoice.number, order.invoice.number)
+
+  for (const invoice of [order.invoice, readyInvoice]) {
+    assert.equal(invoice.isTraining, true)
+    const bytes = readFileSync(new URL(`../materials/${invoice.filename}`, import.meta.url))
+    assert.equal(bytes.subarray(0, 5).toString('ascii'), '%PDF-')
   }
 })
 
