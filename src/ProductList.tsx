@@ -1,6 +1,10 @@
 import { formatKopecks, getLineTotal } from './order'
 import type { Position } from './order'
 
+function keepUnitsWithNumber(name: string) {
+  return name.replace(/(?<=\d) (?=(?:мм|см|м)(?:$|[\s,.;]))/gu, '\u00a0')
+}
+
 function priceText(amount: number | null, unavailableLabel: string) {
   if (amount !== null) return formatKopecks(amount)
   return (
@@ -37,19 +41,20 @@ export default function ProductList({ positions }: { positions: Position[] }) {
             const { id, clientName, quantity, unit, offer } = position
             return (
               <tr key={id} role="row">
-                <th scope="row" role="rowheader" className="product-names">
-                  <span className="client-name">{clientName}</span>
-                  {offer ? (
-                    <span className="supplier-name">
-                      <span className="sr-only">Предложение поставщика </span>
-                      {offer.name}{offer.mock && <span className="mock-tag">Мок</span>}
-                    </span>
-                  ) : (
-                    <>
-                      <span className="supplier-name missing" aria-hidden="true">—</span>
-                      <span className="sr-only">Предложение поставщика ещё не подобрано</span>
-                    </>
-                  )}
+                <th
+                  id={`position-${id}`}
+                  tabIndex={offer === null ? -1 : undefined}
+                  scope="row"
+                  role="rowheader"
+                  className="product-names"
+                >
+                  <span className="client-name">{keepUnitsWithNumber(clientName)}</span>
+                  <span className="supplier-name">
+                    <span className="sr-only">Предложение поставщика: </span>
+                    {offer ? (
+                      <>{keepUnitsWithNumber(offer.name)}{offer.mock && <span className="mock-tag">Мок</span>}</>
+                    ) : <span className="pending-tag">Ожидает подбора</span>}
+                  </span>
                 </th>
                 <td role="cell" className="product-quantity">
                   <span className="mobile-label" aria-hidden="true">Кол-во</span>
@@ -64,12 +69,8 @@ export default function ProductList({ positions }: { positions: Position[] }) {
                   {priceText(getLineTotal(position), 'Сумма пока неизвестна')}
                 </td>
                 <td role="cell" className="product-shipping">
-                  {offer ? (
-                    <>
-                      <span className="mobile-label" aria-hidden="true">Отгрузка</span>
-                      {offer.shippingEta ?? 'Уточняется'}
-                    </>
-                  ) : <span className="pending-tag">Ожидает подбора</span>}
+                  <span className="mobile-label" aria-hidden="true">Отгрузка</span>
+                  {offer?.shippingEta ?? <span className="missing">Срок неизвестен</span>}
                 </td>
               </tr>
             )

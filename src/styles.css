@@ -45,7 +45,7 @@ body { line-height: 1.4; }
   justify-content: space-between;
   align-items: center;
   gap: 16px;
-  min-height: 92px;
+  min-height: 78px;
   border-bottom: 1px solid var(--line);
 }
 
@@ -59,26 +59,44 @@ body { line-height: 1.4; }
 .wordmark span { color: var(--accent); }
 
 .scenario-control {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 44px;
-  font-size: 18px;
-  font-weight: 650;
-  white-space: nowrap;
+  display: block;
+  flex: none;
+  padding-block: 4px;
 }
 
-.scenario-control:hover { color: var(--accent); }
-.scenario-control:focus-within { outline: 2px solid var(--accent); outline-offset: 4px; }
+.scenario-label {
+  display: block;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 550;
+}
+
+.scenario-field { position: relative; display: block; }
 
 .scenario-control select {
-  position: absolute;
-  inset: 0;
+  display: block;
   width: 100%;
-  opacity: 0;
+  min-height: 36px;
+  appearance: none;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+  padding: 2px 25px 3px 0;
+  background: var(--surface);
+  color: var(--ink);
   cursor: pointer;
   font: inherit;
+  font-size: clamp(16px, 1.18vw, 18px);
+  font-weight: 650;
+}
+
+.scenario-control select:hover { border-color: var(--accent); }
+.scenario-field svg {
+  position: absolute;
+  top: 50%;
+  right: 2px;
+  transform: translateY(-50%);
+  pointer-events: none;
 }
 
 .order-layout {
@@ -89,13 +107,13 @@ body { line-height: 1.4; }
     'overview sidebar'
     'products sidebar';
   column-gap: clamp(20px, 2.2vw, 34px);
-  padding-block: clamp(36px, 4vw, 62px) 60px;
+  padding-block: clamp(30px, 3.35vw, 52px) 50px;
 }
 
 .demo-notice {
   grid-area: demo;
   justify-self: start;
-  margin-bottom: 20px;
+  margin-bottom: 16px;
   padding: 5px 10px;
   background: var(--pending);
   font-size: 14px;
@@ -139,7 +157,7 @@ body { line-height: 1.4; }
 .steps {
   display: grid;
   grid-template-columns: 39% 39% 22%;
-  margin-top: clamp(36px, 3.65vw, 56px);
+  margin-top: clamp(30px, 3vw, 47px);
   padding: 0;
   list-style: none;
 }
@@ -168,27 +186,36 @@ body { line-height: 1.4; }
 
 .step-marker {
   z-index: 1;
+  display: grid;
+  place-items: center;
   width: 24px;
   height: 24px;
   background: var(--surface);
   border: 1px solid var(--muted);
 }
 
+.step-marker svg { width: 75%; height: 75%; color: var(--surface); }
 .step.complete { color: var(--ink); }
 .step.complete .step-marker { border-color: var(--ink); background: var(--ink); }
 .step.complete::after,
 .step.current .step-marker { border-color: var(--accent); background: var(--accent); }
 .step.current { color: var(--accent); font-weight: 730; }
+.step.current .step-marker::after {
+  content: '';
+  width: 34%;
+  height: 34%;
+  background: var(--surface);
+}
 .step:last-child { padding-right: 0; }
 
-.selection-progress { margin-top: clamp(34px, 3.6vw, 54px); }
+.selection-progress { margin-top: clamp(28px, 3vw, 45px); }
 
 .progress-caption {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 8px clamp(14px, 2.35vw, 36px);
-  margin-bottom: 18px;
+  margin-bottom: 15px;
 }
 
 .progress-caption h2 {
@@ -204,6 +231,15 @@ body { line-height: 1.4; }
   color: var(--muted);
   font-size: clamp(15px, 1.35vw, 21px);
 }
+
+.pending-link {
+  color: var(--accent);
+  text-decoration-thickness: 1px;
+  text-underline-offset: .2em;
+}
+
+.pending-link:hover { color: var(--accent-hover); text-decoration-thickness: 2px; }
+.pending-link svg { margin-inline-start: .25em; vertical-align: -.1em; }
 
 progress {
   display: block;
@@ -222,13 +258,13 @@ progress::-moz-progress-bar { background: var(--accent); }
 
 .products {
   grid-area: products;
-  margin-top: clamp(34px, 3.6vw, 54px);
+  margin-top: clamp(28px, 3vw, 45px);
   border-top: 1px solid var(--line);
-  padding-top: clamp(25px, 2.55vw, 38px);
+  padding-top: clamp(21px, 2.15vw, 32px);
 }
 
 .products h2 {
-  margin-bottom: 16px;
+  margin-bottom: 13px;
   font-size: clamp(30px, 3.3vw, 52px);
   font-weight: 770;
   line-height: 1.1;
@@ -250,7 +286,7 @@ progress::-moz-progress-bar { background: var(--accent); }
 .shipping-column { width: 19%; }
 
 .product-table tr { border-bottom: 1px solid var(--line); }
-.product-table th, .product-table td { padding: 17px 8px; }
+.product-table th, .product-table td { padding: 14px 8px; }
 .product-table tr > :first-child { padding-left: 0; }
 .product-table tr > :last-child { padding-right: 0; padding-left: clamp(12px, 2vw, 30px); }
 .product-table thead { color: var(--muted); font-size: clamp(12px, 1.08vw, 17px); }
@@ -262,8 +298,10 @@ progress::-moz-progress-bar { background: var(--accent); }
 .product-names {
   font-size: clamp(14px, 1.15vw, 18px);
   overflow-wrap: anywhere;
+  scroll-margin-block: 24px;
 }
 
+.product-names:target { outline: 2px solid var(--accent); outline-offset: 3px; }
 .client-name { display: block; font-weight: 735; }
 .supplier-name { display: block; margin-top: 4px; font-weight: 420; color: var(--muted); }
 .missing { color: var(--muted); }
@@ -293,6 +331,10 @@ progress::-moz-progress-bar { background: var(--accent); }
   padding: 8px 0 0 clamp(20px, 2.2vw, 34px);
 }
 
+@media (min-width: 1200px) and (min-height: 860px) {
+  .sidebar-content { position: sticky; top: 20px; }
+}
+
 .order-summary h2 {
   font-size: clamp(18px, 1.59vw, 25px);
   font-weight: 520;
@@ -302,7 +344,7 @@ progress::-moz-progress-bar { background: var(--accent); }
 .order-summary h2 span { display: block; }
 
 .order-total, .unpriced-total {
-  margin-top: 14px;
+  margin-top: 12px;
   font-weight: 790;
   line-height: 1.07;
   letter-spacing: -.068em;
@@ -320,18 +362,26 @@ progress::-moz-progress-bar { background: var(--accent); }
   font-size: clamp(14px, 1.12vw, 17px);
 }
 
-.summary-note { margin-top: 12px; }
-.invoice { margin-top: 24px; border-top: 1px solid var(--line); padding-top: 22px; }
-.payment-state { font-size: clamp(23px, 1.9vw, 29px); font-weight: 760; letter-spacing: -.035em; }
+.summary-note { margin-top: 10px; }
+.invoice { margin-top: 20px; border-top: 1px solid var(--line); padding-top: 18px; }
+.payment dt { color: var(--muted); font-size: 13px; font-weight: 550; }
+.payment-state {
+  display: inline-block;
+  margin-top: 4px;
+  padding: 3px 9px;
+  border: 1px solid var(--line);
+  font-size: clamp(16px, 1.35vw, 20px);
+  font-weight: 730;
+}
 
 .invoice-download {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  min-height: 66px;
-  margin-top: 24px;
-  padding: 14px clamp(12px, 1.8vw, 26px);
+  min-height: 56px;
+  margin-top: 20px;
+  padding: 12px clamp(12px, 1.8vw, 26px);
   background: var(--accent);
   color: #fff;
   font-size: clamp(17px, 1.65vw, 25px);
@@ -342,18 +392,29 @@ progress::-moz-progress-bar { background: var(--accent); }
 
 .invoice-download:hover { background: var(--accent-hover); }
 .invoice-download svg { flex: 0 0 auto; }
-.invoice-note { margin-top: 12px; }
+.invoice-note { margin-top: 10px; }
+.invoice-empty {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  margin-top: 16px;
+  color: var(--muted);
+}
 
-.payer { margin-top: 36px; border-top: 1px solid var(--line); padding-top: 26px; }
+.invoice-empty svg { margin-top: 1px; flex: none; }
+.invoice-empty-title { color: var(--ink); font-weight: 650; }
+.invoice-empty .invoice-note { margin-top: 2px; }
+
+.payer { margin-top: 30px; border-top: 1px solid var(--line); padding-top: 22px; }
 .payer h2 { font-size: clamp(21px, 1.65vw, 26px); font-weight: 760; letter-spacing: -.04em; }
-.payer-details { margin-top: 17px; }
+.payer-details { margin-top: 14px; }
 
 .payer-details div {
   display: grid;
   grid-template-columns: minmax(46px, .7fr) minmax(0, 1fr);
   align-items: baseline;
   gap: 10px;
-  padding: 9px 0;
+  padding: 8px 0;
   font-size: clamp(15px, 1.23vw, 19px);
 }
 
@@ -370,44 +431,44 @@ progress::-moz-progress-bar { background: var(--accent); }
 }
 
 @media (max-width: 920px) {
-  .site-header { min-height: 72px; }
+  .site-header { min-height: 64px; }
   .order-layout {
     grid-template-columns: minmax(0, 1fr);
     grid-template-areas: 'demo' 'overview' 'summary' 'products' 'payer';
-    padding-bottom: 36px;
+    padding-bottom: 30px;
   }
-  .sidebar { display: contents; }
-  .order-summary { grid-area: summary; margin-top: 32px; border-top: 1px solid var(--line); padding-top: 22px; }
+  .sidebar, .sidebar-content { display: contents; }
+  .order-summary { grid-area: summary; margin-top: 27px; border-top: 1px solid var(--line); padding-top: 18px; }
   .order-summary h2 span { display: inline; }
   .order-summary h2 span::before { content: ' '; }
   .order-total { font-size: clamp(48px, 8.5vw, 70px); margin-top: 6px; }
   .summary-note { max-width: 48ch; }
-  .invoice { margin-top: 16px; padding-top: 14px; }
+  .invoice { margin-top: 14px; padding-top: 12px; }
   .invoice-download { width: min(100%, 340px); min-height: 52px; margin-top: 12px; padding-inline: 16px; }
   .payer { grid-area: payer; }
 }
 
 @media (max-width: 600px) {
-  .site-header { min-height: 65px; gap: 8px; }
+  .site-header { gap: 10px; }
   .wordmark { font-size: clamp(16px, 4.4vw, 21px); }
-  .scenario-control { gap: 4px; font-size: 13px; }
-  .scenario-control svg { width: 16px; }
-  .scenario-control select { font-size: 16px; }
-  .order-layout { padding-top: 28px; }
+  .scenario-label { font-size: 11px; }
+  .scenario-control select { min-height: 36px; padding-inline-end: 20px; }
+  .scenario-field svg { width: 16px; right: 0; }
+  .order-layout { padding-top: 24px; }
   .order-heading { display: block; }
   .order-heading h1 { font-size: clamp(32px, 8.7vw, 50px); }
   .buyer { margin-top: 12px; border-left: 0; padding: 0; }
-  .steps { grid-template-columns: repeat(3, minmax(0, 1fr)); margin-top: 24px; }
+  .steps { grid-template-columns: repeat(3, minmax(0, 1fr)); margin-top: 20px; }
   .step { font-size: clamp(12px, 3.35vw, 16px); }
   .step-marker { width: 16px; height: 16px; }
   .step:not(:last-child)::after { top: 7px; }
-  .selection-progress { margin-top: 26px; }
-  .progress-caption { display: block; margin-bottom: 12px; }
+  .selection-progress { margin-top: 22px; }
+  .progress-caption { display: block; margin-bottom: 10px; }
   .progress-caption p { margin-top: 5px; padding: 0; border: 0; }
   progress { height: 8px; }
-  .order-summary { margin-top: 26px; }
+  .order-summary { margin-top: 22px; }
   .invoice-download { width: 100%; }
-  .products h2 { margin-bottom: 14px; }
+  .products h2 { margin-bottom: 12px; }
   .product-table, .product-table tbody { display: block; }
   .product-table colgroup { display: none; }
   .product-table thead {
@@ -423,7 +484,7 @@ progress::-moz-progress-bar { background: var(--accent); }
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 10px 8px;
-    padding-block: 16px;
+    padding-block: 14px;
   }
 
   .product-table tbody tr:first-child { border-top: 1px solid var(--line); }
@@ -436,5 +497,5 @@ progress::-moz-progress-bar { background: var(--accent); }
   .product-shipping { font-size: 14px; }
   .mobile-label { display: block; margin-bottom: 3px; color: var(--muted); font-size: 12px; font-weight: 550; }
   .product-shipping .mobile-label { display: inline-block; margin: 0 10px 0 0; }
-  .payer { margin-top: 26px; padding-top: 20px; }
+  .payer { margin-top: 22px; padding-top: 17px; }
 }
