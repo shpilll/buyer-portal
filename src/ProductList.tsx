@@ -1,30 +1,88 @@
 import { ArrowDown, ArrowDownUp, ArrowUp, Search, SlidersHorizontal, X } from 'lucide-react'
-import { useRef, useState } from 'react'
+import { useRef, useState, useSyncExternalStore } from 'react'
 import { formatKopecks, getLineTotal } from './order'
 import type { Position } from './order'
 import ProductFilterPanel from './ProductFilterPanel'
 import { defaultFilters, filterPositions, nextSort, rangeFields, readRange, sortPositions } from './productFilters'
 import type { ProductFilters, ProductSort, SortColumn } from './productFilters'
 
-const columns: { key: SortColumn; label: string; shortLabel?: string }[] = [
-  { key: 'name', label: 'Ваша позиция / Предложение поставщика', shortLabel: 'Название' },
-  { key: 'quantity', label: 'Кол-во' },
-  { key: 'unitPrice', label: 'Цена, ₽' },
-  { key: 'lineTotal', label: 'Сумма, ₽' },
-  { key: 'shipping', label: 'Отгрузка' },
+const columns: { key: SortColumn; label: string; mobileLabel: string }[] = [
+  { key: 'name', label: 'Ваша позиция / Предложение поставщика', mobileLabel: 'Наименование' },
+  { key: 'quantity', label: 'Кол-во', mobileLabel: 'Количество' },
+  { key: 'unitPrice', label: 'Цена, ₽', mobileLabel: 'Цена за ед.' },
+  { key: 'lineTotal', label: 'Сумма, ₽', mobileLabel: 'Сумма позиции' },
+  { key: 'shipping', label: 'Отгрузка', mobileLabel: 'Срок отгрузки' },
 ]
+
+const mobileLayout = window.matchMedia('(max-width: 920px)')
+
+function subscribeToLayout(callback: () => void) {
+  mobileLayout.addEventListener('change', callback)
+  return () => mobileLayout.removeEventListener('change', callback)
+}
+
+function isMobileLayout() {
+  return mobileLayout.matches
+}
 
 function keepUnitsWithNumber(name: string) {
   return name.replace(/(?<=\d) (?=(?:мм|см|м)(?:$|[\s,.;]))/gu, '\u00a0')
 }
 
-function priceText(amount: number | null, unavailableLabel: string) {
-  if (amount !== null) return formatKopecks(amount)
+function priceText(amount: number | null, unavailableLabel: string, withCurrency = false) {
+  if (amount !== null) return `${formatKopecks(amount)}${withCurrency ? '\u00a0₽' : ''}`
   return (
     <>
       <span className="missing" aria-hidden="true">—</span>
       <span className="sr-only">{unavailableLabel}</span>
     </>
+  )
+}
+
+function supplierText(offer: Position['offer']) {
+  if (offer === null) return <span className="pending-tag">Ожидает подбора</span>
+  return <>{keepUnitsWithNumber(offer.name)}{offer.mock && <span className="mock-tag">Мок</span>}</>
+}
+
+function shippingText(offer: Position['offer']) {
+  return offer?.shippingEta ?? <span className="missing">Срок неизвестен</span>
+}
+
+function MobileProductList({ positions }: { positions: readonly Position[] }) {
+  return (
+    <ol className="mobile-product-list" role="list" aria-labelledby="products-title">
+      {positions.map((position) => {
+        const { id, clientName, quantity, unit, offer } = position
+        return (
+          <li key={id} id={`position-${id}`} className="mobile-product" tabIndex={offer === null ? -1 : undefined}>
+            <p className="mobile-product-label">Ваша позиция</p>
+            <h3>{keepUnitsWithNumber(clientName)}</h3>
+            <div className="mobile-offer">
+              <p className="mobile-product-label">Предложение поставщика</p>
+              <p>{supplierText(offer)}</p>
+            </div>
+            <dl className="mobile-product-facts">
+              <div>
+                <dt>Количество</dt>
+                <dd>{quantity}&nbsp;{unit}</dd>
+              </div>
+              <div>
+                <dt>Цена за ед.</dt>
+                <dd>{priceText(offer?.unitPriceKopecks ?? null, 'Цена пока неизвестна', true)}</dd>
+              </div>
+              <div className="mobile-line-total">
+                <dt>Сумма</dt>
+                <dd>{priceText(getLineTotal(position), 'Сумма пока неизвестна', true)}</dd>
+              </div>
+              <div className="mobile-shipping">
+                <dt>Срок отгрузки</dt>
+                <dd>{shippingText(offer)}</dd>
+              </div>
+            </dl>
+          </li>
+        )
+      })}
+    </ol>
   )
 }
 
@@ -34,6 +92,7 @@ export default function ProductList({ positions, filters, onFiltersChange }: {
   onFiltersChange: (filters: ProductFilters) => void
 }) {
   const [sort, setSort] = useState<ProductSort>(null)
+  const isMobile = useSyncExternalStore(subscribeToLayout, isMobileLayout)
   const [filtersOpen, setFiltersOpen] = useState(false)
   const searchInput = useRef<HTMLInputElement>(null)
   const filterButton = useRef<HTMLButtonElement>(null)
@@ -43,6 +102,8 @@ export default function ProductList({ positions, filters, onFiltersChange }: {
     return min !== null || max !== null
   }).length
   const activeFilterCount = activeRangeCount + Number(filters.shipping !== '') + Number(filters.status !== '')
+  const isDescending = sort?.direction === 'descending'
+  const DirectionIcon = isDescending ? ArrowDown : ArrowUp
 
   return (
     <section className="products" aria-labelledby="products-title">
@@ -88,81 +149,40 @@ export default function ProductList({ positions, filters, onFiltersChange }: {
           filterButton.current?.focus()
         }}
       />
-      <p className="product-count" role="status">Найдено: {visiblePositions.length} из {positions.length}</p>
-      <p className="sr-only" id="sort-help">Нажатия меняют порядок: по возрастанию, по убыванию, исходный порядок.</p>
-      <p className="sort-caption" aria-hidden="true">Сортировка</p>
-      <table className="product-table" role="table" aria-labelledby="products-title">
-        <colgroup>
-          <col className="names-column" />
-          <col className="quantity-column" />
-          <col className="price-column" />
-          <col className="amount-column" />
-          <col className="shipping-column" />
-        </colgroup>
-        <thead role="rowgroup">
-          <tr role="row">
-            {columns.map(({ key, label, shortLabel }) => {
-              const direction = sort?.column === key ? sort.direction : undefined
-              const Icon = direction === 'ascending' ? ArrowUp : direction === 'descending' ? ArrowDown : ArrowDownUp
-
-              return (
-                <th scope="col" role="columnheader" key={key} aria-sort={direction}>
-                  <button
-                    type="button"
-                    className="sort-button"
-                    aria-describedby="sort-help"
-                    onClick={() => setSort((current) => nextSort(current, key))}
-                  >
-                    <span className={shortLabel ? 'sort-long-label' : undefined}>{label}</span>
-                    {shortLabel && <span className="sort-short-label">{shortLabel}</span>}
-                    <Icon size={14} aria-hidden="true" />
-                  </button>
-                </th>
-              )
+      {isMobile && (
+        <div className="mobile-product-sort">
+          <label htmlFor="mobile-sort">Сортировка</label>
+          <select id="mobile-sort" value={sort?.column ?? ''} onChange={(event) => {
+            const column = columns.find(({ key }) => key === event.currentTarget.value)
+            setSort((current) => column ? { column: column.key, direction: current?.direction ?? 'ascending' } : null)
+          }}>
+            <option value="">Как в заявке</option>
+            {columns.map(({ key, mobileLabel }) => <option key={key} value={key}>{mobileLabel}</option>)}
+          </select>
+          <button
+            type="button"
+            className="mobile-sort-direction"
+            disabled={sort === null}
+            aria-label={isDescending ? 'Сортировка по убыванию. Нажмите для сортировки по возрастанию' : 'Сортировка по возрастанию. Нажмите для сортировки по убыванию'}
+            onClick={() => setSort((current) => current && {
+              column: current.column,
+              direction: current.direction === 'ascending' ? 'descending' : 'ascending',
             })}
-          </tr>
-        </thead>
-        <tbody role="rowgroup">
-          {visiblePositions.map((position) => {
-            const { id, clientName, quantity, unit, offer } = position
-            return (
-              <tr key={id} role="row">
-                <th
-                  id={`position-${id}`}
-                  tabIndex={offer === null ? -1 : undefined}
-                  scope="row"
-                  role="rowheader"
-                  className="product-names"
-                >
-                  <span className="client-name">{keepUnitsWithNumber(clientName)}</span>
-                  <span className="supplier-name">
-                    <span className="sr-only">Предложение поставщика: </span>
-                    {offer ? (
-                      <>{keepUnitsWithNumber(offer.name)}{offer.mock && <span className="mock-tag">Мок</span>}</>
-                    ) : <span className="pending-tag">Ожидает подбора</span>}
-                  </span>
-                </th>
-                <td role="cell" className="product-quantity">
-                  <span className="mobile-label" aria-hidden="true">Кол-во</span>
-                  {quantity}&nbsp;{unit}
-                </td>
-                <td role="cell" className="product-price">
-                  <span className="mobile-label" aria-hidden="true">Цена, ₽</span>
-                  {priceText(offer?.unitPriceKopecks ?? null, 'Цена пока неизвестна')}
-                </td>
-                <td role="cell" className="product-amount">
-                  <span className="mobile-label" aria-hidden="true">Сумма, ₽</span>
-                  {priceText(getLineTotal(position), 'Сумма пока неизвестна')}
-                </td>
-                <td role="cell" className="product-shipping">
-                  <span className="mobile-label" aria-hidden="true">Отгрузка</span>
-                  {offer?.shippingEta ?? <span className="missing">Срок неизвестен</span>}
-                </td>
-              </tr>
-            )
-          })}
-        </tbody>
-      </table>
+          >
+            <DirectionIcon size={16} aria-hidden="true" />
+            {isDescending ? 'Убывание' : 'Возрастание'}
+          </button>
+        </div>
+      )}
+      <p className="product-count" role="status">Найдено: {visiblePositions.length} из {positions.length}</p>
+      {isMobile ? (
+        <MobileProductList positions={visiblePositions} />
+      ) : (
+        <>
+          <p className="sr-only" id="sort-help">Нажатия меняют порядок: по возрастанию, по убыванию, исходный порядок.</p>
+          <ProductTable positions={visiblePositions} sort={sort} onSort={(column) => setSort((current) => nextSort(current, column))} />
+        </>
+      )}
       {visiblePositions.length === 0 && (
         <div className="products-empty">
           <p>Позиции не найдены</p>
@@ -173,5 +193,79 @@ export default function ProductList({ positions, filters, onFiltersChange }: {
         </div>
       )}
     </section>
+  )
+}
+
+function ProductTable({ positions, sort, onSort }: {
+  positions: readonly Position[]
+  sort: ProductSort
+  onSort: (column: SortColumn) => void
+}) {
+  return (
+    <table className="product-table" role="table" aria-labelledby="products-title">
+      <colgroup>
+        <col className="names-column" />
+        <col className="quantity-column" />
+        <col className="price-column" />
+        <col className="amount-column" />
+        <col className="shipping-column" />
+      </colgroup>
+      <thead role="rowgroup">
+        <tr role="row">
+          {columns.map(({ key, label }) => {
+            const direction = sort?.column === key ? sort.direction : undefined
+            const Icon = direction === 'ascending' ? ArrowUp : direction === 'descending' ? ArrowDown : ArrowDownUp
+
+            return (
+              <th scope="col" role="columnheader" key={key} aria-sort={direction}>
+                <button
+                  type="button"
+                  className="sort-button"
+                  aria-describedby="sort-help"
+                  onClick={() => onSort(key)}
+                >
+                  <span>{label}</span>
+                  <Icon size={14} aria-hidden="true" />
+                </button>
+              </th>
+            )
+          })}
+        </tr>
+      </thead>
+      <tbody role="rowgroup">
+        {positions.map((position) => {
+          const { id, clientName, quantity, unit, offer } = position
+          return (
+            <tr key={id} role="row">
+              <th
+                id={`position-${id}`}
+                tabIndex={offer === null ? -1 : undefined}
+                scope="row"
+                role="rowheader"
+                className="product-names"
+              >
+                <span className="client-name">{keepUnitsWithNumber(clientName)}</span>
+                <span className="supplier-name">
+                  <span className="sr-only">Предложение поставщика: </span>
+                  {supplierText(offer)}
+                </span>
+              </th>
+              <td role="cell" className="product-quantity">
+                {quantity}&nbsp;{unit}
+              </td>
+              <td role="cell" className="product-price">
+                {priceText(offer?.unitPriceKopecks ?? null, 'Цена пока неизвестна')}
+              </td>
+              <td role="cell" className="product-amount">
+                {priceText(getLineTotal(position), 'Сумма пока неизвестна')}
+              </td>
+              <td role="cell" className="product-shipping">
+                {shippingText(offer)}
+              </td>
+            </tr>
+          )
+        })}
+      </tbody>
+    </table>
   )
 }

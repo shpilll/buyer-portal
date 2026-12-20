@@ -32,6 +32,7 @@ function OrderOverview({ stage, requestedStage, onStageSelect, matchedCount, pen
       </div>
 
       <div className="stage-switcher">
+        <h2 className="mobile-stage-title">Этапы обработки</h2>
         <div className="stage-messages">
           <p id="stage-hint" className={requestedStage === null ? undefined : 'stage-message-hidden'}>
             <strong>Демо-режим.</strong> Выберите этап, чтобы посмотреть сценарий.
