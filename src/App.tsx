@@ -1,19 +1,22 @@
 import { ArrowDown, Check, LoaderCircle } from 'lucide-react'
 import { useEffect, useState } from 'react'
+import { flushSync } from 'react-dom'
 import OrderSidebar from './OrderSidebar'
 import ProductList from './ProductList'
 import { getScenario, initialStage, order, stages } from './order'
 import type { Stage } from './order'
+import { defaultFilters, revealPosition } from './productFilters'
 
 const demoDelayMs = 150
 const loadingMessage = 'Обновляем заявку…'
 
-function OrderOverview({ stage, requestedStage, onStageSelect, matchedCount, pendingPositionId }: {
+function OrderOverview({ stage, requestedStage, onStageSelect, matchedCount, pendingPositionId, onRevealPending }: {
   stage: Stage
   requestedStage: Stage | null
   onStageSelect: (stage: Stage) => void
   matchedCount: number
   pendingPositionId?: number
+  onRevealPending: () => void
 }) {
   const currentIndex = stages.findIndex(({ id }) => id === stage)
   const positionCount = order.items.length
@@ -70,7 +73,9 @@ function OrderOverview({ stage, requestedStage, onStageSelect, matchedCount, pen
           <h2 id="progress-title">{matchedCount} из {positionCount} позиций подобраны</h2>
           <p>
             {stage === 'matching' && pendingPositionId !== undefined ? (
-              <a className="pending-link" href={`#position-${pendingPositionId}`}>
+              <a className="pending-link" href={`#position-${pendingPositionId}`} onClick={(event) => {
+                if (!event.ctrlKey && !event.altKey && !event.metaKey && !event.shiftKey) onRevealPending()
+              }}>
                 Одна позиция ожидает подбора
                 <span className="sr-only"> — перейти к позиции</span>
                 <ArrowDown size={16} aria-hidden="true" />
@@ -85,6 +90,7 @@ function OrderOverview({ stage, requestedStage, onStageSelect, matchedCount, pen
 }
 
 export default function App() {
+  const [filters, setFilters] = useState(defaultFilters)
   const [{ stage, requestedStage }, setSelection] = useState<{ stage: Stage; requestedStage: Stage | null }>({
     stage: initialStage,
     requestedStage: null,
@@ -107,7 +113,16 @@ export default function App() {
   }
 
   const scenario = getScenario(stage)
-  const pendingPositionId = scenario.positions.find(({ offer }) => offer === null)?.id
+  const pendingPosition = scenario.positions.find(({ offer }) => offer === null)
+
+  function revealPending() {
+    if (!pendingPosition) return
+    const updatedFilters = revealPosition(pendingPosition, filters)
+    if (updatedFilters === filters) return
+
+    // The target must be rendered before the browser follows the fragment link.
+    flushSync(() => setFilters(updatedFilters))
+  }
 
   return (
     <div className="page">
@@ -124,10 +139,11 @@ export default function App() {
           requestedStage={requestedStage}
           onStageSelect={selectStage}
           matchedCount={scenario.matchedCount}
-          pendingPositionId={pendingPositionId}
+          pendingPositionId={pendingPosition?.id}
+          onRevealPending={revealPending}
         />
         <OrderSidebar stage={stage} scenario={scenario} />
-        <ProductList positions={scenario.positions} />
+        <ProductList positions={scenario.positions} filters={filters} onFiltersChange={setFilters} />
       </main>
     </div>
   )
